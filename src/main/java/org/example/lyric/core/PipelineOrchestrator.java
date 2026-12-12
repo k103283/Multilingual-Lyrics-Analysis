@@ -1,0 +1,89 @@
+
+package org.example.lyric.core;
+
+import org.example.lyric.model.LyricLine;
+import org.example.lyric.model.SongDocument;
+import org.example.lyric.processor.LanguageProcessor;
+import org.springframework.stereotype.Service;
+
+import java.time.LocalDateTime;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * 歌词处理总编排器。
+ */
+@Service
+public class PipelineOrchestrator {
+
+    private final LyricCleaner lyricCleaner;
+    private final LanguageDetector languageDetector;
+    private final ProcessorRegistry processorRegistry;
+
+    public PipelineOrchestrator(
+            LyricCleaner lyricCleaner,
+            LanguageDetector languageDetector,
+            ProcessorRegistry processorRegistry) {
+        this.lyricCleaner = lyricCleaner;
+        this.languageDetector = languageDetector;
+        this.processorRegistry = processorRegistry;
+    }
+
+    /**
+     * 处理整首歌词。
+     */
+    public SongDocument process(String lyrics, String preferredLanguage) {
+
+        // 1. 清洗歌词
+        String cleanedLyrics = lyricCleaner.clean(lyrics);
+
+        if (cleanedLyrics.isBlank()) {
+            throw new IllegalArgumentException("歌词内容不能为空");
+        }
+
+        // 2. 识别语种
+        String languageCode =
+                languageDetector.detect(cleanedLyrics, preferredLanguage);
+
+        // 3. 获取对应语言插件
+        LanguageProcessor processor =
+                processorRegistry.getProcessor(languageCode);
+
+        // 4. 创建歌曲文档
+        SongDocument document = new SongDocument();
+        document.setTaskId(UUID.randomUUID().toString());
+        document.setOriginalLyrics(cleanedLyrics);
+        document.setLanguageCode(languageCode);
+        document.setCreatedAt(LocalDateTime.now());
+
+        // 5. 逐行调用语言插件，并收集疑难词
+        List<LyricLine> resultLines = new ArrayList<>();
+        List<String> vocabulary = new ArrayList<>();
+        String[] lines = cleanedLyrics.split("\n");
+
+        int lineNumber = 1;
+        for (String line : lines) {
+            if (line.isBlank()) {
+                continue;
+            }
+
+            LyricLine lyricLine = processor.processLine(line);
+            lyricLine.setLineNumber(lineNumber++);
+
+            if (lyricLine.getTokens() != null) {
+                lyricLine.getTokens().stream()
+                        .filter(token -> token.isDifficult())
+                        .map(token -> token.getText())
+                        .filter(word -> !vocabulary.contains(word))
+                        .forEach(vocabulary::add);
+            }
+
+            resultLines.add(lyricLine);
+        }
+
+        document.setLines(resultLines);
+        document.setVocabulary(vocabulary);
+        return document;
+    }
+}
