@@ -2,6 +2,7 @@
 package org.example.lyric.model;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 
 public class SongDocument {
@@ -23,6 +24,9 @@ public class SongDocument {
 
     // 处理时间
     private LocalDateTime createdAt;
+
+    // 处理过程中的警告（翻译降级、清洗提示等），供界面提示用户
+    private List<String> warnings = new ArrayList<>();
 
     public SongDocument() {
     }
@@ -73,5 +77,13 @@ public class SongDocument {
 
     public void setCreatedAt(LocalDateTime createdAt) {
         this.createdAt = createdAt;
+    }
+
+    public List<String> getWarnings() {
+        return warnings;
+    }
+
+    public void setWarnings(List<String> warnings) {
+        this.warnings = warnings == null ? new ArrayList<>() : warnings;
     }
 }

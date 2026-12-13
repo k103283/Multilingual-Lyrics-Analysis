@@ -4,6 +4,9 @@ package org.example.lyric.core;
 import org.example.lyric.model.LyricLine;
 import org.example.lyric.model.SongDocument;
 import org.example.lyric.processor.LanguageProcessor;
+import org.example.lyric.translate.TranslationResult;
+import org.example.lyric.translate.TranslationService;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDateTime;
@@ -20,14 +23,29 @@ public class PipelineOrchestrator {
     private final LyricCleaner lyricCleaner;
     private final LanguageDetector languageDetector;
     private final ProcessorRegistry processorRegistry;
+    private final TranslationService translationService;
 
+    @Autowired
+    public PipelineOrchestrator(
+            LyricCleaner lyricCleaner,
+            LanguageDetector languageDetector,
+            ProcessorRegistry processorRegistry,
+            TranslationService translationService) {
+        this.lyricCleaner = lyricCleaner;
+        this.languageDetector = languageDetector;
+        this.processorRegistry = processorRegistry;
+        this.translationService = translationService;
+    }
+
+    /**
+     * 兼容不接入翻译的旧调用方式（单元测试、离线演示）。
+     */
     public PipelineOrchestrator(
             LyricCleaner lyricCleaner,
             LanguageDetector languageDetector,
             ProcessorRegistry processorRegistry) {
-        this.lyricCleaner = lyricCleaner;
-        this.languageDetector = languageDetector;
-        this.processorRegistry = processorRegistry;
+        this(lyricCleaner, languageDetector, processorRegistry,
+                TranslationService.disabled());
     }
 
     /**
@@ -84,6 +102,32 @@ public class PipelineOrchestrator {
 
         document.setLines(resultLines);
         document.setVocabulary(vocabulary);
+
+        // 6. 逐行翻译：命中缓存直接复用，失败只降级不中断
+        translateLines(document, resultLines, languageCode);
+
         return document;
+    }
+
+    private void translateLines(SongDocument document,
+                                List<LyricLine> lines,
+                                String languageCode) {
+        List<String> sourceTexts = new ArrayList<>(lines.size());
+        for (LyricLine line : lines) {
+            sourceTexts.add(line.getOriginalText());
+        }
+
+        try {
+            TranslationResult translation =
+                    translationService.translate(sourceTexts, languageCode);
+            for (int i = 0; i < lines.size(); i++) {
+                lines.get(i).setTranslation(translation.translations().get(i));
+            }
+            document.setWarnings(new ArrayList<>(translation.warnings()));
+        } catch (RuntimeException e) {
+            // 翻译模块任何异常都不应影响原文与读音
+            document.setWarnings(new ArrayList<>(
+                    List.of("翻译步骤异常：" + e.getMessage())));
+        }
     }
 }
