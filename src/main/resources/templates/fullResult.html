@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>歌词解析 - 打印版</title>
+    <style>
+        @media print {
+            button, form { display:none; }
+        }
+        .warn { color:#c00; }
+        .difficult-word { color:red; font-weight:bold; }
+        .line-item { margin:16px 0; }
+    </style>
+</head>
+<body>
+<h1>歌词解析（打印版本）</h1>
+
+<!-- 返回按钮，打印时会消失 -->
+<div>
+    <a th:href="@{/}">← 返回输入页面</a>
+</div>
+
+<div th:if="${doc != null and !doc.warnings.isEmpty()}" class="warn">
+    <h4>提示信息</h4>
+    <ul>
+        <li th:each="msg : ${doc.warnings}" th:text="${msg}"></li>
+    </ul>
+</div>
+
+<div th:if="${doc != null}">
+    <p>语种：<span th:text="${doc.languageCode}"></span></p>
+    <hr>
+    <div th:each="line : ${doc.lines}" class="line-item">
+        <p><strong>[[${line.lineNumber}]] 原文：</strong><span th:text="${line.originalText}"></span></p>
+        <p><strong>中文译文：</strong>
+            <span th:text="${#strings.isEmpty(line.translation) ? '译文暂缺' : line.translation}"></span>
+        </p>
+        <p>
+            <strong>词语｜读音｜释义：</strong>
+            <span th:each="token : ${line.tokens}">
+                <span th:class="${token.difficult} ? 'difficult-word' : ''" th:text="${token.text}"></span>
+                (<span th:text="${token.pronunciation}"></span> / <span th:text="${token.meaning}"></span>)
+                &nbsp;
+            </span>
+        </p>
+    </div>
+
+    <hr>
+    <h3>全部疑难生词</h3>
+    <div th:each="voc : ${doc.vocabulary}" th:text="${voc}"></div>
+</div>
+
+</body>
+</html>

@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>多语种歌词解析 - 预览</title>
+    <style>
+        .warn { color:#c00; background:#fff3f3; padding:8px; }
+        .difficult-word { color:red; font-weight:bold; }
+        .line-block { margin:12px 0; padding:8px; border-bottom:1px solid #eee; }
+    </style>
+</head>
+<body>
+<h1>歌词解析工具</h1>
+
+<!-- 输入表单 -->
+<form th:action="@{/parse-preview}" method="post">
+    <div>
+        <h3>输入歌词文本：</h3>
+        <textarea name="inputLyrics" rows="8" cols="80" placeholder="粘贴歌词……"></textarea>
+    </div>
+    <div style="margin:8px 0;">
+        <label>选择语种（留空自动识别）：</label>
+        <select name="selectLang">
+            <option value="">自动识别</option>
+            <option value="en">英语 en</option>
+            <option value="ko">韩语 ko</option>
+            <option value="ja">日语 ja</option>
+        </select>
+    </div>
+    <button type="submit">预览结果</button>
+    <button type="submit" formaction="/parse-print">打开全文打印版</button>
+</form>
+
+<hr>
+
+<!-- 警告提示区域 -->
+<div th:if="${doc != null and !doc.warnings.isEmpty()}" class="warn">
+    <h4>系统提示：</h4>
+    <ul>
+        <li th:each="msg : ${doc.warnings}" th:text="${msg}"></li>
+    </ul>
+</div>
+
+<!-- 结果展示 -->
+<div th:if="${doc != null}">
+    <h2>解析结果</h2>
+    <h4>语种：<span th:text="${doc.languageCode}"></span></h4>
+
+    <!-- 遍历每一行歌词 -->
+    <div th:each="line : ${doc.lines}" class="line-block">
+        <div><b>行号[[${line.lineNumber}]] 原文：</b>
+            <span th:text="${line.originalText}"></span>
+        </div>
+        <div><b>译文：</b>
+            <span th:text="${#strings.isEmpty(line.translation) ? '译文暂缺' : line.translation}"></span>
+        </div>
+
+        <div>
+            <b>分词详情：</b>
+            <span th:each="token : ${line.tokens}">
+                <span th:class="${token.difficult} ? 'difficult-word' : ''" th:text="${token.text}"></span>
+                [读音:<span th:text="${token.pronunciation}"></span>
+                释义:<span th:text="${token.meaning}"></span> ]
+                &nbsp;
+            </span>
+        </div>
+    </div>
+
+    <!-- 生词汇总 -->
+    <div th:if="${!doc.vocabulary.isEmpty()}">
+        <h3>疑难生词列表</h3>
+        <div th:each="voc : ${doc.vocabulary}" th:text="${voc}"></div>
+    </div>
+</div>
+
+</body>
+</html>
