@@ -46,10 +46,10 @@ public class KoreanLanguageProcessor implements LanguageProcessor {
             token.setPartOfSpeech(item.getPos());
 
             String pronunciation = item.getMorph();
+            pronunciation = soundChange.applyHieutDeletion(pronunciation);
             pronunciation = soundChange.applyLiaison(pronunciation);
             pronunciation = soundChange.applyNasalization(pronunciation);
             pronunciation = soundChange.applyTensification(pronunciation);
-            pronunciation = soundChange.applyAspiration(pronunciation);
             pronunciation = soundChange.applyAspiration(pronunciation);
 
             token.setPronunciation(romanizer.romanize(pronunciation));
