@@ -52,31 +52,35 @@ public class LyricPageController {
     private static List<Map<String, String>> buildSamples() {
         List<Map<String, String>> samples = new ArrayList<>();
 
-        samples.add(sample("en", "英语 · 晨光", "Morning light is falling on the river\n"
-                + "I can read the shadows on the wall\n"
-                + "Every word you said is still together\n"
-                + "Nothing in this world could make me lonely"));
-
-        samples.add(sample("ko", "韩语 · 아침", "아침 햇살이 강물 위에 내려와\n"
-                + "도시는 천천히 눈을 떠나네\n"
-                + "너의 말은 아직 내 곁에 남아\n"
-                + "이 세상 어디도 외롭지 않아"));
-
-        samples.add(sample("ja", "日语 · 朝の光", "朝の光が川の上に落ちて\n"
-                + "街はゆっくり目を覚ます\n"
-                + "君の言葉はまだそばにある\n"
-                + "この世界のどこも寂しくない"));
+        // 三首样例的完整歌词放在 resources/samples/ 下，改歌词不必动 Java 代码
+        samples.add(sample("ja-yisshokenmei", "一笑懸命", "ja", "日语样例 · 全曲"));
+        samples.add(sample("en-full-moon", "Full Moon, Full Life", "en", "英语样例 · 全曲"));
+        samples.add(sample("ko-hit-me-up", "Hit Me Up", "ko", "韩语样例 · 全曲"));
 
         return samples;
     }
 
-    private static Map<String, String> sample(String key, String label, String lyrics) {
+    private static Map<String, String> sample(String key, String label, String lang, String hint) {
         Map<String, String> map = new LinkedHashMap<>();
         map.put("key", key);
         map.put("label", label);
-        map.put("lang", key);
-        map.put("lyrics", lyrics);
+        map.put("lang", lang);
+        map.put("hint", hint);
+        map.put("lyrics", readSampleLyrics(key));
         return map;
+    }
+
+    /** 从 classpath 的 samples/<key>.txt 读取整首歌词，统一按 UTF-8 解析并去掉首尾空行 */
+    private static String readSampleLyrics(String key) {
+        String path = "/samples/" + key + ".txt";
+        try (java.io.InputStream in = LyricPageController.class.getResourceAsStream(path)) {
+            if (in == null) {
+                return "";
+            }
+            return new String(in.readAllBytes(), StandardCharsets.UTF_8).strip();
+        } catch (java.io.IOException e) {
+            return "";
+        }
     }
 
     /** 所有页面都能拿到样例按钮数据 */

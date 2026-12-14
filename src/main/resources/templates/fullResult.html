@@ -184,7 +184,8 @@
                         <span th:if="${!iter.first}" class="sep">/</span>
                         <span class="w" th:classappend="${t.difficult} ? 'hot' : ''"
                               th:text="${t.text}">word</span>
-                        <span th:text="${#strings.isEmpty(t.pronunciation)} ? '—' : t.pronunciation">read</span>
+                        <span th:text="${doc.languageCode == 'ja' and #strings.contains(t.pronunciation, ' ') ? #strings.substringBefore(t.pronunciation, ' ') : ''}">きょう</span>
+                        <span th:text="${doc.languageCode == 'ja' and #strings.contains(t.pronunciation, ' ') ? #strings.substringAfter(t.pronunciation, ' ') : (#strings.isEmpty(t.pronunciation) ? '—' : t.pronunciation)}">read</span>
                     </th:block>
                 </span>
                 <span class="missing" th:if="${line.tokens == null or line.tokens.isEmpty()}">—</span>
@@ -194,8 +195,8 @@
         <div class="seg">
             <div class="seg-label">译文</div>
             <div class="seg-body"
-                 th:classappend="${#strings.isEmpty(line.translation)} ? 'missing' : ''"
-                 th:text="${#strings.isEmpty(line.translation)} ? '译文暂缺' : line.translation">译文</div>
+                 th:classappend="${#strings.isEmpty(line.translation) ? 'missing' : ''}"
+                 th:text="${#strings.isEmpty(line.translation) ? '译文暂缺' : line.translation}">译文</div>
         </div>
 
         <div class="units" th:if="${line.singUnits != null and !line.singUnits.isEmpty()}">

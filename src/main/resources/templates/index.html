@@ -392,7 +392,8 @@
             <label class="field-label">样例一键加载</label>
             <div class="samples">
                 <a class="sample-chip" th:each="s : ${samples}"
-                   th:href="@{'/sample/' + ${s.key}}" th:text="${s.label}">样例</a>
+                   th:href="@{'/sample/' + ${s.key}}" th:title="${s.hint}"
+                   th:text="${s.label}">样例</a>
             </div>
         </div>
 
@@ -487,7 +488,7 @@
                                 <!-- 英语音标 / 韩语罗马字 / 其他 -->
                                 <th:block th:unless="${doc.languageCode == 'ja' and #strings.contains(t.pronunciation, ' ')}">
                                     <span class="p"
-                                          th:text="${#strings.isEmpty(t.pronunciation)} ? '—' : t.pronunciation">ipa</span>
+                                          th:text="${#strings.isEmpty(t.pronunciation) ? '—' : t.pronunciation}">ipa</span>
                                 </th:block>
                             </span>
                         </div>
@@ -500,8 +501,8 @@
                 <div class="seg">
                     <div class="seg-label">译文</div>
                     <div class="seg-body seg-translation"
-                         th:classappend="${#strings.isEmpty(line.translation)} ? 'missing' : ''"
-                         th:text="${#strings.isEmpty(line.translation)} ? '译文暂缺' : line.translation">译文</div>
+                         th:classappend="${#strings.isEmpty(line.translation) ? 'missing' : ''}"
+                         th:text="${#strings.isEmpty(line.translation) ? '译文暂缺' : line.translation}">译文</div>
                 </div>
 
                 <!-- 演唱单元 -->
