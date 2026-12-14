@@ -2,76 +2,529 @@
 <html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
 <head>
     <meta charset="UTF-8">
-    <title>多语种歌词解析 - 预览</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>多语种歌词解析</title>
     <style>
-        .warn { color:#c00; background:#fff3f3; padding:8px; }
-        .difficult-word { color:red; font-weight:bold; }
-        .line-block { margin:12px 0; padding:8px; border-bottom:1px solid #eee; }
+        :root {
+            --bg: #f4f6fb;
+            --panel: #ffffff;
+            --line: #e3e8f0;
+            --text: #1f2733;
+            --muted: #7b8794;
+            --accent: #2f6fed;
+            --accent-soft: #eaf1ff;
+            --hot: #e5484d;
+            --hot-soft: #fdecec;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: "Segoe UI", "Microsoft YaHei", "Hiragino Sans", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+        }
+
+        /* ---------- 顶栏 ---------- */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 26px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .brand { font-size: 18px; font-weight: 700; letter-spacing: .5px; }
+        .brand span { color: var(--accent); }
+        .brand small { margin-left: 10px; font-size: 12px; font-weight: 400; color: var(--muted); }
+
+        .top-meta { font-size: 12px; color: var(--muted); }
+
+        /* ---------- 左右分栏 ---------- */
+        .workspace {
+            display: flex;
+            gap: 20px;
+            padding: 20px 26px 46px;
+            align-items: flex-start;
+        }
+
+        /* ---------- 左：输入区 ---------- */
+        .panel-left {
+            flex: 0 0 380px;
+            width: 380px;
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 18px;
+            position: sticky;
+            top: 20px;
+        }
+
+        .field-label {
+            display: block;
+            margin: 0 0 8px;
+            font-size: 13px;
+            font-weight: 600;
+        }
+
+        .field-label em {
+            font-style: normal;
+            font-weight: 400;
+            color: var(--muted);
+            font-size: 12px;
+        }
+
+        textarea {
+            width: 100%;
+            height: 210px;
+            resize: vertical;
+            padding: 12px;
+            font-family: "Consolas", "Microsoft YaHei", monospace;
+            font-size: 13px;
+            line-height: 1.7;
+            color: var(--text);
+            background: #fbfcfe;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            outline: none;
+        }
+
+        textarea:focus { border-color: var(--accent); background: #fff; }
+
+        select {
+            width: 100%;
+            padding: 9px 10px;
+            font-size: 13px;
+            color: var(--text);
+            background: #fbfcfe;
+            border: 1px solid var(--line);
+            border-radius: 9px;
+            outline: none;
+        }
+
+        .block { margin-top: 16px; }
+
+        /* 样例按钮 */
+        .samples { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .sample-chip {
+            padding: 7px 12px;
+            font-size: 12px;
+            color: var(--accent);
+            background: var(--accent-soft);
+            border: 1px solid #cfe0ff;
+            border-radius: 999px;
+            text-decoration: none;
+            transition: .15s;
+        }
+
+        .sample-chip:hover { background: #dbe8ff; border-color: var(--accent); }
+
+        /* 操作按钮 */
+        .actions { display: flex; flex-direction: column; gap: 9px; margin-top: 18px; }
+
+        button {
+            font-family: inherit;
+            font-size: 14px;
+            padding: 11px 14px;
+            border-radius: 9px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            transition: .15s;
+        }
+
+        .btn-primary { background: var(--accent); color: #fff; font-weight: 600; }
+        .btn-primary:hover { background: #2560d8; }
+
+        .btn-ghost { background: #fff; color: var(--text); border-color: var(--line); }
+        .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* 结果区顶部工具条 */
+        .toolbar { margin-left: auto; display: flex; gap: 8px; flex-wrap: wrap; }
+
+        .btn-sm {
+            font-size: 12px;
+            padding: 7px 12px;
+            background: #fff;
+            color: var(--text);
+            border: 1px solid var(--line);
+            border-radius: 8px;
+        }
+
+        .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* 原文中的疑难词高亮 */
+        mark.hot {
+            background: var(--hot-soft);
+            color: var(--hot);
+            font-weight: 600;
+            padding: 0 2px;
+            border-radius: 3px;
+            border-bottom: 1px dashed var(--hot);
+            cursor: help;
+        }
+
+        .hint {
+            margin-top: 14px;
+            font-size: 12px;
+            line-height: 1.7;
+            color: var(--muted);
+            border-top: 1px dashed var(--line);
+            padding-top: 12px;
+        }
+
+        /* ---------- 右：结果区 ---------- */
+        .panel-right { flex: 1; min-width: 0; }
+
+        .result-head {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-bottom: 14px;
+        }
+
+        .result-title { font-size: 16px; font-weight: 700; }
+
+        .stat {
+            font-size: 12px;
+            color: var(--muted);
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 999px;
+            padding: 4px 10px;
+        }
+
+        .stat b { color: var(--text); }
+
+        /* 警告 / 错误 */
+        .alert {
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 13px;
+            line-height: 1.7;
+            margin-bottom: 14px;
+        }
+
+        .alert-warn { background: #fff8e6; border: 1px solid #ffe3a3; color: #8a6100; }
+        .alert-error { background: var(--hot-soft); border: 1px solid #f6c6c7; color: #b3272c; }
+        .alert ul { margin: 6px 0 0; padding-left: 18px; }
+
+        /* 空状态 */
+        .empty {
+            background: var(--panel);
+            border: 1px dashed var(--line);
+            border-radius: 12px;
+            padding: 60px 30px;
+            text-align: center;
+            color: var(--muted);
+            line-height: 2;
+        }
+
+        .empty strong { display: block; font-size: 15px; color: var(--text); margin-bottom: 6px; }
+
+        /* ---------- 三段式卡片 ---------- */
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 16px 18px;
+            margin-bottom: 14px;
+        }
+
+        .card-head {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            margin-bottom: 12px;
+            padding-bottom: 10px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .line-no {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--accent);
+            background: var(--accent-soft);
+            border-radius: 6px;
+            padding: 3px 8px;
+        }
+
+        .card-head .sub { font-size: 12px; color: var(--muted); }
+
+        /* 三段：原文 / 读音 / 译文 */
+        .seg {
+            display: flex;
+            gap: 12px;
+            padding: 9px 0;
+            border-bottom: 1px dashed #eef1f6;
+        }
+
+        .seg:last-of-type { border-bottom: none; }
+
+        .seg-label {
+            flex: 0 0 46px;
+            font-size: 12px;
+            color: var(--muted);
+            padding-top: 3px;
+            letter-spacing: 1px;
+        }
+
+        .seg-body { flex: 1; min-width: 0; line-height: 1.9; }
+
+        .seg-original { font-size: 15px; font-weight: 600; }
+
+        .seg-translation { color: #334155; }
+
+        .seg-translation.missing { color: #b0b8c4; font-style: italic; }
+
+        /* 读音：逐词音标 */
+        .ipa-row { display: flex; flex-wrap: wrap; gap: 6px 10px; }
+
+        .ipa {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 5px;
+            padding: 2px 8px;
+            background: #f7f9fc;
+            border-radius: 6px;
+            line-height: 1.7;
+        }
+
+        .ipa .w { font-size: 13px; color: var(--text); }
+        .ipa .p { font-size: 12px; color: var(--accent); font-family: "Segoe UI", "Lucida Sans Unicode", sans-serif; }
+        .ipa .kana { font-size: 12px; color: #5b6577; }
+
+        .ipa.hot { background: var(--hot-soft); }
+        .ipa.hot .w { color: var(--hot); font-weight: 700; }
+
+        /* 演唱单元 */
+        .sing-row {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 7px;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px dashed #eef1f6;
+        }
+
+        .sing-label { font-size: 12px; color: var(--muted); letter-spacing: 1px; }
+
+        .unit {
+            display: inline-flex;
+            align-items: baseline;
+            gap: 5px;
+            padding: 3px 9px;
+            font-size: 13px;
+            background: #f2f6ff;
+            border: 1px solid #dce7ff;
+            border-radius: 7px;
+        }
+
+        .unit em { font-style: normal; font-size: 11px; color: var(--muted); }
+        .unit.hot { background: var(--hot-soft); border-color: #f6c6c7; color: var(--hot); }
+
+        /* 生词汇总 */
+        .vocab {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            padding: 16px 18px;
+            margin-top: 20px;
+        }
+
+        .vocab h3 { margin: 0 0 12px; font-size: 14px; }
+
+        .vocab-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+
+        .vocab-chip {
+            font-size: 13px;
+            padding: 4px 10px;
+            color: var(--hot);
+            background: var(--hot-soft);
+            border-radius: 999px;
+        }
+
+        /* ---------- 打印 ---------- */
+        @media print {
+            body { background: #fff; }
+            .topbar, .panel-left, .actions, .hint, .samples { display: none !important; }
+            .workspace { display: block; padding: 0; }
+            .panel-right { width: 100%; }
+            .card { break-inside: avoid; border: 1px solid #ddd; }
+        }
     </style>
 </head>
 <body>
-<h1>歌词解析工具</h1>
 
-<!-- 输入表单 -->
-<form th:action="@{/parse-preview}" method="post">
-    <div>
-        <h3>输入歌词文本：</h3>
-        <textarea name="inputLyrics" rows="8" cols="80" placeholder="粘贴歌词……"></textarea>
+<div class="topbar">
+    <div class="brand">
+        多语种歌词<span>解析</span>
+        <small>原文 · 读音 · 译文</small>
     </div>
-    <div style="margin:8px 0;">
-        <label>选择语种（留空自动识别）：</label>
-        <select name="selectLang">
-            <option value="">自动识别</option>
-            <option value="en">英语 en</option>
-            <option value="ko">韩语 ko</option>
-            <option value="ja">日语 ja</option>
-        </select>
-    </div>
-    <button type="submit">预览结果</button>
-    <button type="submit" formaction="/parse-print">打开全文打印版</button>
+    <div class="top-meta">英语 / 韩语 / 日语 · 支持自动识别语种</div>
+</div>
+
+<form class="workspace" th:action="@{/parse-preview}" method="post">
+
+    <!-- ========== 左侧：输入区 ========== -->
+    <aside class="panel-left">
+        <label class="field-label" for="inputLyrics">歌词文本 <em>每行一句，空行自动忽略</em></label>
+        <textarea id="inputLyrics" name="inputLyrics"
+                  th:text="${inputLyrics}"
+                  placeholder="粘贴歌词，或点击下方样例一键加载……"></textarea>
+
+        <div class="block">
+            <label class="field-label" for="selectLang">语种 <em>留空自动识别</em></label>
+            <select id="selectLang" name="selectLang">
+                <option value="" th:selected="${selectedLang == null or selectedLang == ''}">自动识别</option>
+                <option value="en" th:selected="${selectedLang == 'en'}">英语 English</option>
+                <option value="ko" th:selected="${selectedLang == 'ko'}">韩语 한국어</option>
+                <option value="ja" th:selected="${selectedLang == 'ja'}">日语 日本語</option>
+            </select>
+        </div>
+
+        <div class="block">
+            <label class="field-label">样例一键加载</label>
+            <div class="samples">
+                <a class="sample-chip" th:each="s : ${samples}"
+                   th:href="@{'/sample/' + ${s.key}}" th:text="${s.label}">样例</a>
+            </div>
+        </div>
+
+        <div class="actions">
+            <button type="submit" class="btn-primary">分析歌词</button>
+        </div>
+
+        <div class="hint">
+            卡片按「原文 / 读音 / 译文」三段展示。<br>
+            原文中红色高亮为疑难词，鼠标悬停可看词性与处理说明。<br>
+            未配置百度翻译密钥时译文显示「译文暂缺」，属正常降级。
+        </div>
+    </aside>
+
+    <!-- ========== 右侧：结果区 ========== -->
+    <section class="panel-right">
+
+        <div class="alert alert-error" th:if="${error != null}">
+            <b>解析失败：</b><span th:text="${error}"></span>
+        </div>
+
+        <!-- 空状态 -->
+        <div class="empty" th:if="${doc == null and error == null}">
+            <strong>还没有解析结果</strong>
+            在左侧粘贴歌词，或点一个样例按钮<br>
+            结果会在这里按「原文 · 读音 · 译文」三段式卡片展示
+        </div>
+
+        <!-- 结果 -->
+        <div th:if="${doc != null}">
+            <div class="result-head">
+                <div class="result-title">解析结果</div>
+                <div class="stat">
+                    语种 <b th:text="${doc.languageCode == 'en' ? '英语 en'
+                        : (doc.languageCode == 'ko' ? '韩语 ko'
+                        : (doc.languageCode == 'ja' ? '日语 ja' : doc.languageCode))}"></b>
+                </div>
+                <div class="stat">行数 <b th:text="${#lists.size(doc.lines)}"></b></div>
+                <div class="stat">疑难生词 <b th:text="${doc.vocabulary == null ? 0 : #lists.size(doc.vocabulary)}"></b></div>
+
+                <div class="toolbar">
+                    <button type="submit" class="btn-sm" formaction="/export-markdown">导出 Markdown 表格</button>
+                    <button type="submit" class="btn-sm" formaction="/export-text">导出纯文本</button>
+                    <button type="submit" class="btn-sm" formaction="/parse-print">打印视图</button>
+                </div>
+            </div>
+
+            <div class="alert alert-warn" th:if="${doc.warnings != null and !doc.warnings.isEmpty()}">
+                <b>系统提示</b>
+                <ul>
+                    <li th:each="msg : ${doc.warnings}" th:text="${msg}"></li>
+                </ul>
+            </div>
+
+            <!-- 每行一张三段式卡片 -->
+            <article class="card" th:each="line : ${doc.lines}">
+
+                <div class="card-head">
+                    <div class="line-no" th:text="${'第 ' + line.lineNumber + ' 行'}">第 1 行</div>
+                    <div class="sub" th:text="${doc.languageCode}">en</div>
+                </div>
+
+                <!-- 第一段：原文（疑难词高亮，悬停看处理说明） -->
+                <div class="seg">
+                    <div class="seg-label">原文</div>
+                    <div class="seg-body seg-original"
+                         th:utext="${highlighted != null and highlighted.get(line.lineNumber) != null ? highlighted.get(line.lineNumber) : line.originalText}">原文</div>
+                </div>
+
+                <!-- 第二段：读音，按语种区分格式 -->
+                <div class="seg">
+                    <div class="seg-label"
+                         th:text="${doc.languageCode == 'ja' ? '振假名+罗马字'
+                                   : (doc.languageCode == 'ko' ? '罗马字'
+                                   : (doc.languageCode == 'en' ? '音标' : '读音'))}">读音</div>
+                    <div class="seg-body">
+                        <div class="ipa-row" th:if="${line.tokens != null and !line.tokens.isEmpty()}">
+                            <span class="ipa" th:each="t : ${line.tokens}"
+                                  th:classappend="${t.difficult} ? 'hot' : ''"
+                                  th:title="${t.partOfSpeech}">
+
+                                <span class="w" th:text="${t.text}">word</span>
+
+                                <!-- 日语：振假名 + 罗马字 -->
+                                <th:block th:if="${doc.languageCode == 'ja' and #strings.contains(t.pronunciation, ' ')}">
+                                    <span class="kana"
+                                          th:text="${#strings.substringBefore(t.pronunciation, ' ')}">きょう</span>
+                                    <span class="p"
+                                          th:text="${#strings.substringAfter(t.pronunciation, ' ')}">kyou</span>
+                                </th:block>
+
+                                <!-- 英语音标 / 韩语罗马字 / 其他 -->
+                                <th:block th:unless="${doc.languageCode == 'ja' and #strings.contains(t.pronunciation, ' ')}">
+                                    <span class="p"
+                                          th:text="${#strings.isEmpty(t.pronunciation)} ? '—' : t.pronunciation">ipa</span>
+                                </th:block>
+                            </span>
+                        </div>
+                        <span class="seg-translation missing"
+                              th:if="${line.tokens == null or line.tokens.isEmpty()}">—</span>
+                    </div>
+                </div>
+
+                <!-- 第三段：译文 -->
+                <div class="seg">
+                    <div class="seg-label">译文</div>
+                    <div class="seg-body seg-translation"
+                         th:classappend="${#strings.isEmpty(line.translation)} ? 'missing' : ''"
+                         th:text="${#strings.isEmpty(line.translation)} ? '译文暂缺' : line.translation">译文</div>
+                </div>
+
+                <!-- 演唱单元 -->
+                <div class="sing-row" th:if="${line.singUnits != null and !line.singUnits.isEmpty()}">
+                    <span class="sing-label">演唱单元</span>
+                    <span class="unit" th:each="u : ${line.singUnits}"
+                          th:classappend="${u.difficult} ? 'hot' : ''">
+                        <span th:text="${u.text}">unit</span>
+                        <em th:text="${u.syllableCount} + ' 音节'">2 音节</em>
+                    </span>
+                </div>
+            </article>
+
+            <!-- 疑难生词汇总 -->
+            <div class="vocab" th:if="${doc.vocabulary != null and !doc.vocabulary.isEmpty()}">
+                <h3>疑难生词汇总</h3>
+                <div class="vocab-chips">
+                    <span class="vocab-chip" th:each="word : ${doc.vocabulary}" th:text="${word}">word</span>
+                </div>
+            </div>
+        </div>
+    </section>
 </form>
-
-<hr>
-
-<!-- 警告提示区域 -->
-<div th:if="${doc != null and !doc.warnings.isEmpty()}" class="warn">
-    <h4>系统提示：</h4>
-    <ul>
-        <li th:each="msg : ${doc.warnings}" th:text="${msg}"></li>
-    </ul>
-</div>
-
-<!-- 结果展示 -->
-<div th:if="${doc != null}">
-    <h2>解析结果</h2>
-    <h4>语种：<span th:text="${doc.languageCode}"></span></h4>
-
-    <!-- 遍历每一行歌词 -->
-    <div th:each="line : ${doc.lines}" class="line-block">
-        <div><b>行号[[${line.lineNumber}]] 原文：</b>
-            <span th:text="${line.originalText}"></span>
-        </div>
-        <div><b>译文：</b>
-            <span th:text="${#strings.isEmpty(line.translation) ? '译文暂缺' : line.translation}"></span>
-        </div>
-
-        <div>
-            <b>分词详情：</b>
-            <span th:each="token : ${line.tokens}">
-                <span th:class="${token.difficult} ? 'difficult-word' : ''" th:text="${token.text}"></span>
-                [读音:<span th:text="${token.pronunciation}"></span>
-                释义:<span th:text="${token.meaning}"></span> ]
-                &nbsp;
-            </span>
-        </div>
-    </div>
-
-    <!-- 生词汇总 -->
-    <div th:if="${!doc.vocabulary.isEmpty()}">
-        <h3>疑难生词列表</h3>
-        <div th:each="voc : ${doc.vocabulary}" th:text="${voc}"></div>
-    </div>
-</div>
 
 </body>
 </html>
