@@ -1,6 +1,7 @@
 package org.example.lyric.japanese;
 
 import org.apache.lucene.analysis.ja.JapaneseTokenizer;
+import org.apache.lucene.analysis.ja.tokenattributes.BaseFormAttribute;
 import org.apache.lucene.analysis.ja.tokenattributes.PartOfSpeechAttribute;
 import org.apache.lucene.analysis.ja.tokenattributes.ReadingAttribute;
 import org.apache.lucene.analysis.tokenattributes.CharTermAttribute;
@@ -69,6 +70,8 @@ public class JapaneseLanguageProcessor implements LanguageProcessor {
 
     private final ReadingAttribute readingAttribute;
 
+    private final BaseFormAttribute baseFormAttribute;
+
     private final JapaneseKanaConverter kanaConverter = new JapaneseKanaConverter();
 
     private final JapaneseRomajiConverter romajiConverter = new JapaneseRomajiConverter();
@@ -82,6 +85,7 @@ public class JapaneseLanguageProcessor implements LanguageProcessor {
         this.offsetAttribute = tokenizer.addAttribute(OffsetAttribute.class);
         this.partOfSpeechAttribute = tokenizer.addAttribute(PartOfSpeechAttribute.class);
         this.readingAttribute = tokenizer.addAttribute(ReadingAttribute.class);
+        this.baseFormAttribute = tokenizer.addAttribute(BaseFormAttribute.class);
 
         this.splitter = SingUnitSplitter.forJapanese(
                 token -> JapaneseMoraCounter.countPronunciation(token.getPronunciation()),
@@ -132,6 +136,7 @@ public class JapaneseLanguageProcessor implements LanguageProcessor {
                             normalizePartOfSpeech(partOfSpeechAttribute.getPartOfSpeech()),
                             readingAttribute.getReading(),
                             readingAttribute.getPronunciation(),
+                            baseFormAttribute.getBaseForm(),
                             offsetAttribute.startOffset(),
                             offsetAttribute.endOffset()));
                 }
@@ -186,7 +191,7 @@ public class JapaneseLanguageProcessor implements LanguageProcessor {
                     : current.pronunciation() + next.pronunciation();
 
             merged.add(new Morpheme(surface, next.partOfSpeech(), reading, pronunciation,
-                    current.start(), next.end()));
+                    next.lemma(), current.start(), next.end()));
             i++;
         }
 
@@ -196,6 +201,8 @@ public class JapaneseLanguageProcessor implements LanguageProcessor {
     private Token toToken(Morpheme morpheme) {
         Token token = new Token();
         token.setText(morpheme.surface());
+        token.setLemma(morpheme.lemma() == null || morpheme.lemma().isBlank()
+                ? morpheme.surface() : morpheme.lemma());
         token.setPartOfSpeech(morpheme.partOfSpeech());
         token.setStart(morpheme.start());
         token.setEnd(morpheme.end());
@@ -287,6 +294,7 @@ public class JapaneseLanguageProcessor implements LanguageProcessor {
             String partOfSpeech,
             String reading,
             String pronunciation,
+            String lemma,
             int start,
             int end) {
     }

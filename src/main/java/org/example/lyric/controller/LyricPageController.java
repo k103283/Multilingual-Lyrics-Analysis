@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseBody;
 
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDateTime;
@@ -89,27 +90,40 @@ public class LyricPageController {
         return SAMPLES;
     }
 
-    /** 打开主页（左右分栏，右侧为空状态） */
+    /** 落地首页：介绍 + 入口按钮 + 音源/歌词下载外链 */
     @GetMapping("/")
-    public String indexPage(Model model) {
+    public String landing(Model model) {
+        return "landing";
+    }
+
+    /** 解析页：顶部居中导入区，下方为分析结果 */
+    @GetMapping("/app")
+    public String appPage(Model model) {
         model.addAttribute("inputLyrics", "");
         model.addAttribute("selectedLang", "");
         return "index";
     }
 
-    /** 一键加载样例：填充输入框并直接解析 */
-    @GetMapping("/sample/{key}")
-    public String loadSample(@PathVariable String key, Model model) {
-        Map<String, String> sample = SAMPLES.stream()
+    /** 前端按需取样例歌词（JS 填充导入框，不刷新页面） */
+    @GetMapping("/api/sample/{key}")
+    @ResponseBody
+    public Map<String, String> sampleJson(@PathVariable String key) {
+        Map<String, String> out = new LinkedHashMap<>();
+        SAMPLES.stream()
                 .filter(item -> key.equals(item.get("key")))
                 .findFirst()
-                .orElse(null);
+                .ifPresent(s -> {
+                    out.put("label", s.get("label"));
+                    out.put("lang", s.get("lang"));
+                    out.put("lyrics", s.get("lyrics"));
+                });
+        return out;
+    }
 
-        if (sample == null) {
-            return "redirect:/";
-        }
-
-        return render(model, sample.get("lyrics"), sample.get("lang"), "index");
+    /** 一键加载样例：页面内通过 /api/sample/{key} 取歌词填充，这里保留直链跳转 */
+    @GetMapping("/sample/{key}")
+    public String loadSample(@PathVariable String key) {
+        return "redirect:/app";
     }
 
     /** 提交表单 → 单句/整篇预览（左右分栏页面） */

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="zh-CN" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>多语种歌词解析助手</title>
+    <style>
+        :root {
+            --bg: #f4f6fb;
+            --panel: #ffffff;
+            --line: #e3e8f0;
+            --text: #1f2733;
+            --muted: #7b8794;
+            --accent: #2f6fed;
+            --accent-soft: #eaf1ff;
+            --hot: #e5484d;
+            --shadow: 0 6px 22px rgba(31, 51, 92, .08);
+            --shadow-hover: 0 12px 30px rgba(47, 111, 237, .16);
+        }
+        * { box-sizing: border-box; }
+        body {
+            margin: 0;
+            font-family: "Segoe UI", "Microsoft YaHei", "Hiragino Sans", sans-serif;
+            background: var(--bg);
+            color: var(--text);
+            font-size: 14px;
+        }
+
+        /* 顶栏：左品牌 + 右导航 */
+        .topbar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 14px 26px;
+            background: var(--panel);
+            border-bottom: 1px solid var(--line);
+            box-shadow: 0 1px 4px rgba(31, 51, 92, .05);
+        }
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            font-size: 17px;
+            font-weight: 700;
+            letter-spacing: .5px;
+        }
+        .brand-mark {
+            width: 32px;
+            height: 32px;
+            border-radius: 9px;
+            background: linear-gradient(135deg, var(--accent), #6a9bff);
+            color: #fff;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 16px;
+        }
+        .brand span { color: var(--accent); }
+        .nav {
+            display: flex;
+            gap: 22px;
+            align-items: center;
+        }
+        .nav a {
+            color: var(--muted);
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .nav a:hover { color: var(--accent); }
+        .nav a.nav-cta {
+            color: #fff;
+            background: var(--accent);
+            padding: 8px 16px;
+            border-radius: 9px;
+            font-weight: 600;
+        }
+        .nav a.nav-cta:hover { background: #2560d8; color: #fff; }
+
+        /* 主视觉 */
+        .hero {
+            position: relative;
+            max-width: 880px;
+            margin: 0 auto;
+            padding: 64px 26px 36px;
+            text-align: center;
+        }
+        .hero::before {
+            content: "";
+            position: absolute;
+            inset: -30px 0 auto 0;
+            height: 320px;
+            background: radial-gradient(60% 70% at 50% 20%, rgba(47, 111, 237, .10), transparent 70%);
+            z-index: -1;
+        }
+        .badge {
+            display: inline-block;
+            padding: 6px 14px;
+            border-radius: 999px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            font-size: 13px;
+            font-weight: 600;
+            margin-bottom: 22px;
+        }
+        .hero h1 {
+            margin: 0 0 10px;
+            font-size: 34px;
+            line-height: 1.3;
+            letter-spacing: 1px;
+        }
+        .slogan {
+            margin: 0 0 18px;
+            font-size: 19px;
+            font-weight: 700;
+            color: var(--accent);
+            letter-spacing: .5px;
+        }
+        .hero p.intro {
+            margin: 0 auto 30px;
+            max-width: 580px;
+            color: var(--muted);
+            line-height: 1.9;
+        }
+        .actions {
+            display: flex;
+            gap: 14px;
+            justify-content: center;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        button, .btn {
+            font-family: inherit;
+            font-size: 15px;
+            padding: 12px 26px;
+            border-radius: 10px;
+            border: 1px solid transparent;
+            cursor: pointer;
+            text-decoration: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+        .btn-primary { background: var(--accent); color: #fff; font-weight: 600; }
+        .btn-primary:hover { background: #2560d8; }
+        .btn-ghost { background: #fff; color: var(--text); border-color: var(--line); }
+        .btn-ghost:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* 功能卡片 */
+        .cards {
+            max-width: 880px;
+            margin: 0 auto;
+            padding: 18px 26px 60px;
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 16px;
+        }
+        .card {
+            background: var(--panel);
+            border: 1px solid var(--line);
+            border-radius: 14px;
+            padding: 22px 20px;
+            box-shadow: var(--shadow);
+            transition: transform .18s ease, box-shadow .18s ease;
+        }
+        .card:hover {
+            transform: translateY(-4px);
+            box-shadow: var(--shadow-hover);
+        }
+        .card-icon {
+            width: 42px;
+            height: 42px;
+            border-radius: 11px;
+            background: var(--accent-soft);
+            color: var(--accent);
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            font-weight: 700;
+            margin-bottom: 14px;
+        }
+        .card h3 { margin: 0 0 8px; font-size: 15px; }
+        .card p { margin: 0; color: var(--muted); line-height: 1.7; font-size: 13px; }
+
+        .hint {
+            max-width: 880px;
+            margin: 0 auto 50px;
+            padding: 0 26px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 12px;
+            line-height: 1.8;
+        }
+        .hint a { color: var(--accent); }
+
+        @media (max-width: 720px) {
+            .cards { grid-template-columns: 1fr; }
+            .hero h1 { font-size: 26px; }
+            .nav a:not(.nav-cta) { display: none; }
+        }
+    </style>
+</head>
+<body>
+
+<header class="topbar">
+    <div class="brand">
+        <span class="brand-mark">♪</span>
+        <span>多语种歌词<span>解析</span>助手</span>
+    </div>
+    <nav class="nav">
+        <a href="#features">功能介绍</a>
+        <a class="nav-cta" th:href="@{/app}">直接开始</a>
+    </nav>
+</header>
+
+<section class="hero">
+    <span class="badge">零基础友好 · 日 / 韩 / 英</span>
+    <h1>多语种歌词解析助手</h1>
+    <p class="slogan">歌词逐句懂，多语好开口</p>
+    <p class="intro">日语、韩语、英语歌词都能分词注音、切分演唱单元、标出难读生词，边听边对照。</p>
+    <div class="actions">
+        <a class="btn btn-primary" th:href="@{/app}">进入解析</a>
+        <a class="btn btn-ghost" href="https://mp3.org.cn/" target="_blank" rel="noopener noreferrer">下载歌曲 / 歌词素材</a>
+    </div>
+</section>
+
+<section class="cards" id="features">
+    <div class="card">
+        <span class="card-icon">音</span>
+        <h3>逐词标注读音</h3>
+        <p>日语标假名和罗马字，韩语转罗马字，英语给音标；多音、难读的词单独标出。</p>
+    </div>
+    <div class="card">
+        <span class="card-icon">段</span>
+        <h3>按换气分段</h3>
+        <p>自动把长句切成一句句能换气唱的小段，方便跟着音源练习。</p>
+    </div>
+    <div class="card">
+        <span class="card-icon">词</span>
+        <h3>难读词帮你记</h3>
+        <p>难读的汉字、外来语自动高亮，最后汇总成生词表，方便回头复习。</p>
+    </div>
+</section>
+
+<p class="hint">
+    音源可在上方外部网站自行下载后回到本页导入；<br>
+    音频仅在当前浏览器本地播放，不会上传保存。只贴几句歌词也可以直接分析。
+</p>
+
+</body>
+</html>

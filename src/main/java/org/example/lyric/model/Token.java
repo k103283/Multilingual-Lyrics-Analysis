@@ -9,6 +9,9 @@ public class Token {
     // 词语或语言单位
     private String text;
 
+    // 词典原形（动词/形容词等的基本形；无原形时与 text 相同）
+    private String lemma;
+
     // 词性
     private String partOfSpeech;
 
@@ -38,6 +41,14 @@ public class Token {
 
     public void setText(String text) {
         this.text = text;
+    }
+
+    public String getLemma() {
+        return lemma;
+    }
+
+    public void setLemma(String lemma) {
+        this.lemma = lemma;
     }
 
     public String getPartOfSpeech() {
